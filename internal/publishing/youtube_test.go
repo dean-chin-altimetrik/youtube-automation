@@ -845,6 +845,66 @@ func TestUpdateVideoLanguage(t *testing.T) {
 	}
 }
 
+// New test to enforce PRD: language should always be set to English (en) on upload
+func TestUploadVideo_ForcedEnglish(t *testing.T) {
+    // Arrange defaults to en
+    configuration.GlobalSettings.VideoDefaults.Language = "en"
+    configuration.GlobalSettings.VideoDefaults.AudioLanguage = "en"
+
+    // Create temp files
+    videoFile, err := os.CreateTemp("", "forced_en_video*.mp4")
+    if err != nil {
+        t.Fatalf("Failed to create temp video file: %v", err)
+    }
+    defer os.Remove(videoFile.Name())
+
+    thumbFile, err := os.CreateTemp("", "forced_en_thumb*.jpg")
+    if err != nil {
+        t.Fatalf("Failed to create temp thumbnail file: %v", err)
+    }
+    defer os.Remove(thumbFile.Name())
+
+    mockService := &mockYouTubeService{
+        videos:  make(map[string]*youtube.Video),
+        uploads: []*uploadRequest{},
+    }
+
+    // Provide a non-English language in the input to ensure it gets overridden
+    video := &storage.Video{
+        Title:         "Force EN Test",
+        Description:   "desc",
+        Tags:          "t1,t2",
+        UploadVideo:   videoFile.Name(),
+        Thumbnail:     thumbFile.Name(),
+        Language:      "fr",
+        AudioLanguage: "de",
+    }
+
+    // Act
+    vid := mockService.uploadVideo(video)
+    if vid == "" {
+        t.Fatalf("Expected video ID, got empty")
+    }
+
+    // Assert: PRD requires English always
+    if video.AppliedLanguage != "en" {
+        t.Errorf("Expected AppliedLanguage 'en', got '%s'", video.AppliedLanguage)
+    }
+    if video.AppliedAudioLanguage != "en" {
+        t.Errorf("Expected AppliedAudioLanguage 'en', got '%s'", video.AppliedAudioLanguage)
+    }
+    got := mockService.videos[vid]
+    if got == nil || got.Snippet == nil {
+        t.Fatalf("Expected stored video with snippet")
+    }
+    if got.Snippet.DefaultLanguage != "en" {
+        t.Errorf("Expected snippet.DefaultLanguage 'en', got '%s'", got.Snippet.DefaultLanguage)
+    }
+    if got.Snippet.DefaultAudioLanguage != "en" {
+        t.Errorf("Expected snippet.DefaultAudioLanguage 'en', got '%s'", got.Snippet.DefaultAudioLanguage)
+    }
+}
+
 // TODO: Add TestUploadThumbnail if not already present and relevant
 
 func TestMain(m *testing.M) {
