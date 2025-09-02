@@ -309,16 +309,9 @@ If you are interested in sponsoring this channel, please visit https://devopstoo
 		upload.Snippet.Tags = strings.Split(video.Tags, ",")
 	}
 
-	// Determine languages to set
-	finalDefaultLanguage := video.Language
-	if finalDefaultLanguage == "" {
-		finalDefaultLanguage = configuration.GlobalSettings.VideoDefaults.Language // Guaranteed non-empty by cli.go
-	}
-
-	finalDefaultAudioLanguage := video.AudioLanguage
-	if finalDefaultAudioLanguage == "" {
-		finalDefaultAudioLanguage = configuration.GlobalSettings.VideoDefaults.AudioLanguage // Guaranteed non-empty by cli.go
-	}
+	// Determine languages to set (force English per PRD)
+	finalDefaultLanguage := "en"
+	finalDefaultAudioLanguage := "en"
 
 	upload.Snippet.DefaultLanguage = finalDefaultLanguage
 	upload.Snippet.DefaultAudioLanguage = finalDefaultAudioLanguage
